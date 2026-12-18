@@ -54,8 +54,8 @@ def check_tree(root, tag):
 
 
 def write_release_json(directory, tag, platform):
-    if platform not in ("windows", "linux"):
-        raise BuildError(f"platform は windows/linux のみ: {platform}")
+    if platform not in ("windows", "linux", "mac"):
+        raise BuildError(f"platform は windows/linux/mac のみ: {platform}")
     version = tag[1:] if tag[:1] == "v" else tag
     info = {"app": "Koeiro", "version": version, "platform": platform, "tag": tag}
     (Path(directory) / "release.json").write_text(json.dumps(info, indent=2), "utf-8")

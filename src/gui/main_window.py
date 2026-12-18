@@ -3252,6 +3252,8 @@ class MainWindow(QMainWindow):
         elif input_device.host_api != output_device.host_api:
             hint = ("InputとOutputを同じ方式にしてください。両方 [Windows WASAPI] を推奨。"
                     if sys.platform == "win32" else
+                    "InputとOutputを同じ方式（Core Audio）にしてください。"
+                    if sys.platform == "darwin" else
                     "InputとOutputを同じ方式にしてください（PulseAudio / PipeWire）。")
         elif 'mme' in input_device.host_api.lower() or 'mme' in output_device.host_api.lower():
             hint = ('Input / OutputともWindows WASAPIにしてください（MMEでは音切れを記録しています）。')
@@ -3260,6 +3262,9 @@ class MainWindow(QMainWindow):
         elif is_virtual(output_device, "output"):
             hint = ("App → %s ／ 通話アプリのマイク → 対応する仮想入力に設定してください。"
                     % output_device.name)
+        elif sys.platform == "darwin":
+            hint = ("仮想出力が未選択です。BlackHole などの仮想デバイスを導入し、出力先に選ぶと"
+                    "通話アプリへ流せます（詳細はMAC.md）。スピーカー出力時はハウリングに注意。")
         elif sys.platform != "win32":
             hint = ("仮想出力が未選択です。Linuxでは `sudo modprobe snd-aloop` で Loopback を"
                     "有効化し、出力先に Loopback を選ぶと通話アプリへ流せます（詳細はREADME）。"

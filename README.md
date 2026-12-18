@@ -67,10 +67,11 @@ Pythonのインストールや面倒なコマンド操作なしですぐに使�
    ```
 
 #### macOS の場合（Apple Silicon・実験的）
-1. [Releases](https://github.com/heynegix/koeiro/releases) から `koeiro-vX.Y.Z-mac.tar.gz` をダウンロードして展開（なければソースから `git clone`）。
-2. ターミナルで依存パッケージの導入と初回セットアップを実行：
+1. macOS 向けの配布物はまだないため、ソースを `git clone` します。
+2. ターミナルで依存パッケージの導入と初回セットアップを実行（Xcode Command Line Tools が必要です）：
    ```bash
-   brew install portaudio ffmpeg
+   xcode-select --install
+   brew install python@3.12 portaudio ffmpeg uv
    python3.12 tools/setup_release.py
    ```
 3. セットアップ完了後、アプリを起動：
@@ -125,7 +126,7 @@ Pythonのインストールや面倒なコマンド操作なしですぐに使�
 | **必要容量** | 空き容量 約8GB 以上（モデル群を含む） |
 | **外部ツール** | **FFmpeg**（音声入出力用）、**git** |
 | **Linux 追加依存** | `libportaudio2`, `portaudio19-dev` |
-| **macOS 追加依存** | `brew install portaudio ffmpeg`（CPU 推論のみ） |
+| **macOS 追加依存** | Xcode Command Line Tools、`brew install portaudio ffmpeg uv`（CPU 推論のみ） |
 | **仮想オーディオ** | 変換音声を他アプリへ渡すための仮想デバイス（任意）<br>・Windows: [VB-CABLE](https://vb-audio.com/Cable/) 等<br>・Linux: `snd-aloop`（ALSA Loopback）等<br>・macOS: [BlackHole](https://existential.audio/blackhole/) 等 |
 
 ---

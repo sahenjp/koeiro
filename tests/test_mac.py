@@ -67,3 +67,22 @@ def test_setup_plan_includes_brew_and_pypi_torch_on_mac(monkeypatch):
     assert any("brew" in title for title in titles)
     torch_step = next(argv for title, argv in steps if "torch" in title)
     assert "--index-url" not in torch_step
+
+
+def test_mac_lock_drops_cpu_suffix():
+    from tools.setup_release import filter_lock_lines
+    text = "torch==2.5.1+cpu\nwin32-setctime==1.2.0\n"
+    assert filter_lock_lines(text, False, macos=True) == "torch==2.5.1\n"
+    assert filter_lock_lines(text, False) == "torch==2.5.1+cpu\n"
+
+
+def test_setup_plan_builds_native_dsp_on_mac(monkeypatch):
+    import tools.setup_release as setup
+    monkeypatch.setattr(sys, "platform", "darwin")
+    steps = setup.plan_steps(".", with_models=False, with_lavasr=False, recreate=True)
+    assert any("tools/build_native.py" in argv for _, argv in steps)
+
+
+def test_release_json_accepts_mac(tmp_path):
+    from tools.build_release_asset import write_release_json
+    assert write_release_json(tmp_path, "v0.13.5", "mac")["platform"] == "mac"

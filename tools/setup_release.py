@@ -70,13 +70,16 @@ def worker_python(root):
     return venv_python(root, "vc_models/meanvc2/.venv")
 
 
-def filter_lock_lines(text, windows):
-    """Drop Windows-only pins on other platforms (pip would fail on them)."""
+def filter_lock_lines(text, windows, macos=False):
+    """Adapt the lock: drop Windows-only pins and, on macOS, the +cpu suffix."""
     kept = []
     for line in text.splitlines():
         name = line.split("=")[0].strip().lower()
         if not windows and (name.startswith("win32-") or name.startswith("pywin32")):
             continue
+        if macos:
+            # PyPI's macOS torch wheels are CPU builds published without the +cpu tag.
+            line = line.replace("+cpu", "")
         kept.append(line)
     return "\n".join(kept) + "\n"
 
@@ -126,8 +129,10 @@ def plan_steps(root, with_models=True, with_lavasr=True, recreate=False):
     if recreate or not gui.is_file():
         steps.append(("GUI 環境 (.venv)", [sys.executable, "-m", "venv", ".venv"]))
     steps.append(("GUI 依存関係", [str(gui), "-m", "pip", "install", "-r", "requirements.txt"]))
-    if sys.platform == "darwin":
+    if is_macos():
         steps.append(("macOS 依存 (brew)", ["brew", "install", "portaudio", "ffmpeg"]))
+        # No dylib is tracked, and every audio start loads the native DSP.
+        steps.append(("Female DSP ビルド", [sys.executable, "tools/build_native.py"]))
     if recreate or not worker.is_file():
         steps.append(("AI 環境 (vc_models/meanvc2/.venv)",
                       [sys.executable, "-m", "venv", "vc_models/meanvc2/.venv"]))
@@ -150,7 +155,7 @@ def plan_steps(root, with_models=True, with_lavasr=True, recreate=False):
 def install_filtered_lock(worker, root, dry_run):
     lock = Path(root) / "vc_models" / "meanvc2" / "requirements.lock.txt"
     text = lock.read_text(encoding="utf-8")
-    filtered = filter_lock_lines(text, is_windows())
+    filtered = filter_lock_lines(text, is_windows(), is_macos())
     if dry_run:
         dropped = len(text.splitlines()) - len(filtered.splitlines())
         print(f"  lock: {dropped} 行を除外（Windows 専用）" if dropped else "  lock: 除外なし")
@@ -162,7 +167,7 @@ def install_filtered_lock(worker, root, dry_run):
         # The lock pins `torch==2.5.1+cpu`, which plain PyPI does not carry. On this
         # machine that was invisible (torch already matched); on a clean runner the
         # unpinned torch step above installs a newer build and the pin then has
-        # nowhere to resolve from.
+        # nowhere to resolve from. macOS pins lose the suffix in filter_lock_lines.
         cmd = [str(worker), "-m", "pip", "install", "-r", temporary]
         if not is_macos():
             cmd += ["--extra-index-url", TORCH_INDEX]
